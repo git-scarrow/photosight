@@ -110,4 +110,4 @@ yolov8n.pt
 !GIT-ARCHITECTURE-SUMMARY.md
 
 # Python version
-.python-version
+.python-version.env

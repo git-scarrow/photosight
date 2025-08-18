@@ -1,6 +1,6 @@
 """
 Oracle Database Configuration for PhotoSight
-Updated: 2025-07-24 - Using verified working configuration
+Updated to use environment variables - no hardcoded secrets
 """
 
 import os
@@ -8,28 +8,28 @@ import oracledb
 from pathlib import Path
 from dotenv import load_dotenv
 
-# Load Oracle environment
-env_path = Path(__file__).parent.parent.parent / '.env.oracle'
+# Load environment variables from .env file
+env_path = Path(__file__).parent.parent.parent / '.env'
 load_dotenv(env_path)
 
 class OracleConfig:
-    """Oracle database configuration using verified working settings"""
+    """Oracle database configuration using environment variables"""
     
-    # Connection parameters
-    USER = os.getenv('ORACLE_USER', 'ADMIN')
-    PASSWORD = os.getenv('ORACLE_PASSWORD', 'hdv!gwm6DPQ.ycu.jua')
-    TNS_NAME = os.getenv('ORACLE_TNS_NAME', 'photosightdb_high')
+    # Connection parameters from environment
+    USER = os.getenv('ORACLE_USER')
+    PASSWORD = os.getenv('ORACLE_PASSWORD')
+    TNS_NAME = os.getenv('ORACLE_DSN', 'photosightdb_high')
+    WALLET_PASSWORD = os.getenv('ORACLE_WALLET_PASSWORD')
     
     # Wallet configuration
-    WALLET_PATH = os.getenv('ORACLE_WALLET_PATH', '/Users/sam/oracle-wallets/photosight')
-    TNS_ADMIN = os.getenv('TNS_ADMIN', '/Users/sam/oracle-wallets/photosight')
+    WALLET_PATH = os.getenv('ORACLE_TNS_ADMIN', '/home/sam/git/photosight/wallet')
+    TNS_ADMIN = os.getenv('ORACLE_TNS_ADMIN', '/home/sam/git/photosight/wallet')
     
-    # Oracle Instant Client
-    CLIENT_PATH = os.getenv('ORACLE_CLIENT_PATH', '/opt/oracle/instantclient_19_16')
+    # Oracle Instant Client (auto-detected on Arch Linux)
+    CLIENT_PATH = os.getenv('ORACLE_CLIENT_PATH', '/usr/lib')
     
-    # SQLAlchemy URL
-    DATABASE_URL = os.getenv('PHOTOSIGHT_DATABASE_URL', 
-                            f'oracle+oracledb://{USER}:{PASSWORD}@{TNS_NAME}')
+    # SQLAlchemy URL from environment
+    DATABASE_URL = os.getenv('DATABASE_URL')
     
     @classmethod
     def init_oracle_client(cls):
@@ -60,7 +60,7 @@ class OracleConfig:
             dsn=cls.TNS_NAME,
             config_dir=cls.TNS_ADMIN,
             wallet_location=cls.WALLET_PATH,
-            wallet_password=cls.PASSWORD
+            wallet_password=cls.WALLET_PASSWORD
         )
     
     @classmethod

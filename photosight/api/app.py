@@ -94,6 +94,7 @@ def create_app(config: Optional[Dict[str, Any]] = None) -> Flask:
     @app.errorhandler(400)
     def bad_request(error):
         return jsonify(ErrorResponse(
+            status=APIStatus.ERROR,
             message="Bad request",
             error_code="BAD_REQUEST",
             error_details={'error': str(error)}
@@ -102,6 +103,7 @@ def create_app(config: Optional[Dict[str, Any]] = None) -> Flask:
     @app.errorhandler(401)
     def unauthorized(error):
         return jsonify(ErrorResponse(
+            status=APIStatus.ERROR,
             message="Unauthorized",
             error_code="UNAUTHORIZED"
         ).to_dict()), 401
@@ -109,6 +111,7 @@ def create_app(config: Optional[Dict[str, Any]] = None) -> Flask:
     @app.errorhandler(403)
     def forbidden(error):
         return jsonify(ErrorResponse(
+            status=APIStatus.ERROR,
             message="Forbidden",
             error_code="FORBIDDEN"
         ).to_dict()), 403
@@ -116,6 +119,7 @@ def create_app(config: Optional[Dict[str, Any]] = None) -> Flask:
     @app.errorhandler(404)
     def not_found(error):
         return jsonify(ErrorResponse(
+            status=APIStatus.ERROR,
             message="Not found",
             error_code="NOT_FOUND"
         ).to_dict()), 404
@@ -124,6 +128,7 @@ def create_app(config: Optional[Dict[str, Any]] = None) -> Flask:
     def internal_error(error):
         logger.error(f"Internal error: {error}")
         return jsonify(ErrorResponse(
+            status=APIStatus.ERROR,
             message="Internal server error",
             error_code="INTERNAL_ERROR"
         ).to_dict()), 500

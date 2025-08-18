@@ -15,7 +15,7 @@ import uuid
 import requests
 from concurrent.futures import ThreadPoolExecutor, Future
 
-from ..processing.raw_processor import RawProcessor, ProcessingRecipe
+from ..processing.raw_processor import RawPostProcessor, ProcessingRecipe
 from .models import BatchProcessingRequest, BatchJobStatus
 
 logger = logging.getLogger(__name__)
@@ -256,7 +256,7 @@ class BatchProcessor:
         job.status.state = 'processing'
         
         # Create processor
-        processor = RawProcessor()
+        processor = RawPostProcessor()
         
         # Process each image
         for i, image_path in enumerate(job.request.images):
@@ -289,7 +289,7 @@ class BatchProcessor:
             self.stats['completed_jobs'] += 1
             self.stats['total_images_processed'] += job.status.processed_images
     
-    def _process_single_image(self, processor: RawProcessor, image_path: str,
+    def _process_single_image(self, processor: RawPostProcessor, image_path: str,
                             recipe_dict: Dict[str, Any], output_format: str,
                             output_quality: int, job: BatchJob):
         """Process a single image in the batch."""

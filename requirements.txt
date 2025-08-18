@@ -6,20 +6,44 @@ rawpy>=0.18.1              # For reading Sony .ARW RAW files
 numpy>=1.24.0              # Numerical operations
 opencv-python>=4.8.0       # Computer vision (histograms, sharpness)
 Pillow>=10.0.0            # General image manipulation
+scipy>=1.11.0             # Scientific computing
+scikit-image>=0.21.0      # Image processing algorithms
+ultralytics>=8.0.0        # YOLO object detection
 
 # Metadata handling
 PyExifTool>=0.5.5         # For reading EXIF data (requires system ExifTool)
+exifread>=3.0.0           # Pure Python EXIF reader
 
 # CLI and configuration
 click>=8.1.0              # Command-line interface framework
 PyYAML>=6.0               # YAML configuration files
 tqdm>=4.65.0              # Progress bars
 
-# Database integration (optional)
+# Database integration
 sqlalchemy>=2.0.0         # ORM for database operations
-psycopg2-binary>=2.9.0    # PostgreSQL adapter
+oracledb>=2.0.0           # Oracle database driver (primary)
+psycopg2-binary>=2.9.0    # PostgreSQL adapter (optional)
 alembic>=1.12.0           # Database migrations
+python-dotenv>=1.0.0      # Environment variable management
+
+# Google Drive Storage Backend
+google-api-python-client>=2.100.0  # Google Drive API client
+google-auth>=2.23.0               # Google authentication
+google-auth-httplib2>=0.1.1      # HTTP transport for Google auth
+google-auth-oauthlib>=1.1.0      # OAuth2 flow for Google
+
+# API and web framework
+Flask>=3.0.0              # Web framework
+Flask-CORS>=4.0.0         # CORS support
+Flask-SocketIO>=5.3.0     # WebSocket support
+python-socketio>=5.11.0   # SocketIO server
+eventlet>=0.33.0          # Async workers for SocketIO
+gunicorn>=21.2.0          # Production WSGI server
+flasgger>=0.9.7           # Swagger API documentation
+werkzeug>=3.0.0           # WSGI utilities
 
 # Development and testing
 pytest>=7.4.0             # Testing framework
 pytest-cov>=4.1.0         # Test coverage
+pytest-asyncio>=0.21.0    # Async test support
+pytest-mock>=3.11.0       # Mock support for tests

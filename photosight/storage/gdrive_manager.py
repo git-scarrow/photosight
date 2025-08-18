@@ -18,6 +18,7 @@ from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload, MediaIoBaseDownload
 from googleapiclient.errors import HttpError
 from googleapiclient.discovery_cache.base import Cache
+from .gdrive_chunked_upload import ChunkedGDriveUploader, UploadConfig, BatchUploader
 
 # Disable file cache to avoid warnings
 class NoCache(Cache):
@@ -44,7 +45,7 @@ class DrivePhoto:
 class GoogleDriveManager:
     """Manages PhotoSight photos in Google Drive using service account authentication."""
     
-    def __init__(self, credentials_file: str = None):
+    def __init__(self, credentials_file: str = None, use_chunked_upload: bool = True):
         # Default to service account credentials in project root
         if credentials_file is None:
             credentials_file = os.path.join(
@@ -54,6 +55,9 @@ class GoogleDriveManager:
         
         self.credentials_file = credentials_file
         self.service = None
+        self.use_chunked_upload = use_chunked_upload
+        self.chunked_uploader = None
+        self.batch_uploader = None
         
         # Load folder IDs from environment or config
         self.folder_ids = self._load_folder_config()
@@ -113,6 +117,18 @@ class GoogleDriveManager:
             # Test authentication by making a simple API call
             result = self.service.about().get(fields="user").execute()
             logger.info(f"Authenticated as service account: {result.get('user', {}).get('emailAddress', 'Unknown')}")
+            
+            # Initialize chunked uploaders if enabled
+            if self.use_chunked_upload:
+                upload_config = UploadConfig(
+                    chunk_size=5 * 1024 * 1024,  # 5MB chunks for RAW files
+                    max_retries=5,
+                    initial_backoff=1.0
+                )
+                self.chunked_uploader = ChunkedGDriveUploader(self.service, upload_config)
+                self.batch_uploader = BatchUploader(self.service, upload_config)
+                logger.info("Initialized chunked upload support")
+            
             return True
             
         except Exception as e:
@@ -167,12 +183,32 @@ class GoogleDriveManager:
             return {}
     
     def upload_photo(self, local_path: str, drive_folder_id: str) -> Optional[DrivePhoto]:
-        """Upload a single photo to Google Drive."""
+        """Upload a single photo to Google Drive with chunked upload support."""
         try:
             if not self.service:
                 logger.error("Drive service not authenticated")
                 return None
                 
+            # Use chunked upload if available for better reliability
+            if self.use_chunked_upload and self.chunked_uploader:
+                response = self.chunked_uploader.upload_with_retry(
+                    file_path=local_path,
+                    folder_id=drive_folder_id
+                )
+                
+                if response:
+                    return DrivePhoto(
+                        file_id=response['id'],
+                        name=response['name'],
+                        web_view_link=response.get('webViewLink', ''),
+                        download_link=response.get('webContentLink', ''),
+                        size=int(response.get('size', 0)),
+                        created_time=response.get('createdTime', ''),
+                        md5_checksum=response.get('md5Checksum', '')
+                    )
+                return None
+                
+            # Fallback to standard upload
             filename = Path(local_path).name
             
             # File metadata
@@ -228,14 +264,34 @@ class GoogleDriveManager:
         arw_files = list(Path(local_directory).glob("*.ARW"))
         logger.info(f"Found {len(arw_files)} ARW files to upload to folder {enneagram_folder_id}")
         
-        for arw_file in arw_files:
-            logger.info(f"Uploading {arw_file.name}...")
+        # Use batch uploader if available for better performance
+        if self.batch_uploader and len(arw_files) > 3:
+            logger.info("Using batch upload for better performance")
+            results = self.batch_uploader.upload_batch(
+                files=arw_files,
+                folder_id=enneagram_folder_id,
+                max_parallel=3  # Limit parallelism to avoid rate limits
+            )
             
-            drive_photo = self.upload_photo(str(arw_file), enneagram_folder_id)
-            if drive_photo:
-                uploaded_photos.append(drive_photo)
-            else:
-                logger.warning(f"Failed to upload {arw_file.name}")
+            # Convert results to DrivePhoto objects
+            for success_item in results['success']:
+                file_details = self._get_file_details(success_item['id'])
+                if file_details:
+                    uploaded_photos.append(file_details)
+                    
+            if results['failed']:
+                logger.warning(f"Failed to upload {len(results['failed'])} files")
+                
+        else:
+            # Standard sequential upload
+            for arw_file in arw_files:
+                logger.info(f"Uploading {arw_file.name}...")
+                
+                drive_photo = self.upload_photo(str(arw_file), enneagram_folder_id)
+                if drive_photo:
+                    uploaded_photos.append(drive_photo)
+                else:
+                    logger.warning(f"Failed to upload {arw_file.name}")
         
         logger.info(f"Successfully uploaded {len(uploaded_photos)} photos")
         return uploaded_photos

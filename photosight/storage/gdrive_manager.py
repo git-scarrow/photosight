@@ -164,7 +164,7 @@ class GoogleDriveManager:
             # Create structure for current and past years
             current_year = datetime.now().year
             
-            for year in range(2020, current_year + 1):
+            for year in range(start_year, current_year + 1):
                 year_folder_id = self._get_or_create_folder(
                     str(year), 
                     self.root_folder_id

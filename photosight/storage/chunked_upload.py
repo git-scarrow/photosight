@@ -169,7 +169,7 @@ class ChunkedUploader:
         """Verify uploaded file integrity."""
         if 'md5Checksum' in response:
             actual_hash = response['md5Checksum']
-            if actual_hash != expected_hash:
+            if actual_hash.lower() != expected_hash.lower():
                 logger.error(f"Hash mismatch! Expected: {expected_hash}, Got: {actual_hash}")
                 return False
         return True

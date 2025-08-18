@@ -322,7 +322,16 @@ class GoogleDriveManager:
             elif self.root_folder_id:
                 # Search within PhotoSight folder tree
                 q_parts.append(f"'{self.root_folder_id}' in parents")
-                
+            # Folder constraint (recursive)
+            folder_ids = None
+            if folder_id:
+                folder_ids = self._get_all_descendant_folder_ids(folder_id)
+            elif self.root_folder_id:
+                folder_ids = self._get_all_descendant_folder_ids(self.root_folder_id)
+            if folder_ids:
+                parent_query = " or ".join([f"'{fid}' in parents" for fid in folder_ids])
+                q_parts.append(f"({parent_query})")
+            
             # Date range
             if date_range and len(date_range) == 2:
                 start_date, end_date = date_range
